@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHILD'S SCREAMING | SABARISH</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#080a10;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ padding:25px 5%;
+ background:#10131c;
+ border-bottom:1px solid #333;
+}
+
+header h1{
+ letter-spacing:5px;
+ margin:8px 0;
+ font-size:35px;
+}
+
+header p{
+ color:#c5a779;
+ letter-spacing:4px;
+ font-size:11px;
+}
+
+main{
+ width:94%;
+ max-width:1300px;
+ margin:30px auto;
+ display:grid;
+ grid-template-columns:1.5fr 0.8fr;
+ gap:22px;
+}
+
+.card{
+ background:#121620;
+ border:1px solid #303542;
+ border-radius:12px;
+ padding:18px;
+}
+
+canvas{
+ width:100%;
+ aspect-ratio:16/9;
+ background:#050609;
+ border-radius:8px;
+ display:block;
+}
+
+h2{
+ color:#e8c58a;
+ font-size:13px;
+ letter-spacing:2px;
+ margin-top:25px;
+}
+
+label{
+ display:block;
+ font-size:12px;
+ margin:12px 0 7px;
+ color:#ccc;
+}
+
+input,textarea,select{
+ width:100%;
+ padding:11px;
+ background:#080b12;
+ color:white;
+ border:1px solid #343947;
+ border-radius:7px;
+}
+
+textarea{
+ height:230px;
+ resize:vertical;
+ line-height:1.6;
+}
+
+button{
+ background:#e8c58a;
+ color:#111;
+ border:0;
+ padding:13px 17px;
+ border-radius:6px;
+ cursor:pointer;
+ font-weight:bold;
+ margin:5px 3px 5px 0;
+}
+
+button.secondary{
+ background:#292f3c;
+ color:white;
+}
+
+.actions{
+ margin-top:15px;
+}
+
+.status{
+ color:#aaa;
+ font-size:12px;
+ margin-top:15px;
+ line-height:1.5;
+}
+
+.progress{
+ height:4px;
+ background:#333;
+ margin-top:12px;
+}
+
+#bar{
+ height:100%;
+ width:0%;
+ background:#e8c58a;
+}
+
+@media(max-width:850px){
+ main{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <p>SABARISH PRESENTS</p>
+ <h1>CHILD'S SCREAMING</h1>
+ <p>AN EMOTIONAL CINEMATIC EXPERIENCE</p>
+</header>
+
+<main>
+
+<section class="card">
+
+ <canvas id="screen" width="1920" height="1080"></canvas>
+
+ <div class="status" id="clock">00:00 / 00:00</div>
+
+ <div class="actions">
+  <button onclick="playPreview()">▶ PLAY PREVIEW</button>
+  <button class="secondary" onclick="stopPreview()">■ STOP</button>
+  <button onclick="exportVideo()" id="exportBtn">● EXPORT VIDEO</button>
+ </div>
+
+ <div class="progress">
+  <div id="bar"></div>
+ </div>
+
+ <div class="status" id="status">
+  Upload your song and images to begin.
+ </div>
+
+</section>
+
+<aside class="card">
+
+ <h2>01 — ORIGINAL SONG</h2>
+
+ <label>Upload your song</label>
+ <input type="file" id="audioFile" accept="audio/*">
+
+ <audio id="audio" controls style="width:100%;margin-top:15px"></audio>
+
+ <h2>02 — CINEMATIC IMAGES</h2>
+
+ <label>Select anime images in story order</label>
+ <input type="file" id="imageFiles" accept="image/*" multiple>
+
+ <h2>03 — LYRICS TIMELINE</h2>
+
+ <label>Format: seconds|lyrics</label>
+
+ <textarea id="lyrics">0|Oh my God...
+5|Oh my God...
+10|Your child is screaming here...
+17|Oh my God...
+21|Oh my God...
+26|What are you doing there?
+34|He is alone in the dark...
+40|He is depressed a lot...
+46|He is broken...
+51|His heart is stolen...
+58|His eyes were wet because of tears...
+65|His mouth is quite because of fears...
+73|He is crying...
+78|Oh no...
+82|Oh no...
+87|He is in a lot of pain...
+94|He is standing alone in the rain...
+103|Please guide him...
+109|Please save him...
+116|Oh my God...
+121|Oh my God...
+126|Your child is screaming here...
+134|Oh my God...
+139|Oh my God...
+144|What are you doing there?
+153|He lost interest in eating...
+160|He lost interest in loving...
+167|He lost interest in living...
+174|He lost interest in everything...
+182|Oh no...
+187|Oh no...
+192|He is crying...
+198|He is looking for some help...
+205|But there's no one...
+212|He is praying...
+218|Please save him...
+225|Oh my God...
+230|Oh my God...
+235|Your child is screaming here...
+243|Oh my God...
+248|Oh my God...
+253|What are you doing there?...</textarea>
+
+ <h2>04 — VISUAL SETTINGS</h2>
+
+ <label>Lyric font size</label>
+ <input type="range" id="fontSize" min="38" max="82" value="62">
+
+ <label>Visual atmosphere</label>
+ <select id="mood">
+  <option value="rain">Rain / Melancholy</option>
+  <option value="night">Midnight Blue</option>
+  <option value="hope">Darkness to Hope</option>
+ </select>
+
+ <button class="secondary" onclick="applyLyrics()">APPLY TIMELINE</button>
+
+ <p class="status">
+ Upload images you created or have permission to use.
+ Replace the sample timestamps with the exact timings of your song.
+ </p>
+
+</aside>
+
+</main>
+
+<script>
+
+const canvas=document.getElementById("screen");
+const ctx=canvas.getContext("2d");
+const audio=document.getElementById("audio");
+
+const W=1920,H=1080;
+
+let scenes=[];
+let lyrics=[];
+let animation=0;
+let recorder=null;
+let recording=false;
+let audioContext=null;
+let audioSource=null;
+let audioDestination=null;
+
+function formatTime(seconds){
+ seconds=Math.max(0,Math.floor(seconds||0));
+ return String(Math.floor(seconds/60)).padStart(2,"0")+":"+
+ String(seconds%60).padStart(2,"0");
+}
+
+function parseLyrics(){
+
+ lyrics=document.getElementById("lyrics").value
+ .split("\n")
+ .map(row=>{
+  const i=row.indexOf("|");
+  if(i<1)return null;
+
+  const time=Number(row.substring(0,i).trim());
+  const text=row.substring(i+1).trim();
+
+  if(!Number.isFinite(time)||!text)return null;
+
+  return {time,text};
+ })
+ .filter(Boolean)
+ .sort((a,b)=>a.time-b.time);
+
+}
+
+function getLyric(time){
+
+ let current=null;
+
+ for(const lyric of lyrics){
+  if(lyric.time<=time)current=lyric;
+  else break;
+ }
+
+ return current;
+}
+
+function draw(time=0){
+
+ const mood=document.getElementById("mood").value;
+
+ const gradient=ctx.createLinearGradient(0,0,W,H);
+
+ if(mood==="hope"){
+  gradient.addColorStop(0,"#101b2c");
+  gradient.addColorStop(.6,"#263b52");
+  gradient.addColorStop(1,"#d18d69");
+ }
+ else if(mood==="night"){
+  gradient.addColorStop(0,"#071020");
+  gradient.addColorStop(.6,"#101b35");
+  gradient.addColorStop(1,"#03050c");
+ }
+ else{
+  gradient.addColorStop(0,"#111a2b");
+  gradient.addColorStop(.5,"#172337");
+  gradient.addColorStop(1,"#05070c");
+ }
+
+ ctx.fillStyle=gradient;
+ ctx.fillRect(0,0,W,H);
+
+ // Anime background images
+
+ if(scenes.length){
+
+  const duration=audio.duration||260;
+
+  const index=Math.min(
+   scenes.length-1,
+   Math.floor(time/duration*scenes.length)
+  );
+
+  const img=scenes[index];
+
+  const scale=Math.max(W/img.width,H/img.height)*1.05;
+
+  const iw=img.width*scale;
+  const ih=img.height*scale;
+
+  const zoom=Math.sin(time*.15)*20;
+
+  ctx.drawImage(
+   img,
+   (W-iw)/2+zoom,
+   (H-ih)/2,
+   iw,
+   ih
+  );
+
+ }
+ else{
+
+  // Atmospheric fallback city illustration
+
+  const glow=ctx.createRadialGradient(
+   W/2,H/2,20,W/2,H/2,800
+  );
+
+  glow.addColorStop(0,"#42516a88");
+  glow.addColorStop(1,"#05070c00");
+
+  ctx.fillStyle=glow;
+  ctx.fillRect(0,0,W,H);
+
+  for(let i=0;i<32;i++){
+
+   const x=i*66;
+   const height=120+(i*71)%230;
+
+   ctx.fillStyle="#080d17";
+   ctx.fillRect(x,H-height,52,height);
+
+  }
+
+  // Character silhouette
+
+  ctx.fillStyle="#07090f";
+
+  ctx.beginPath();
+  ctx.arc(W/2,H*.43,66,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillRect(W/2-48,H*.49,96,270);
+
+ }
+
+ // Cinematic vignette
+
+ const vignette=ctx.createRadialGradient(
+  W/2,H/2,300,
+  W/2,H/2,1150
+ );
+
+ vignette.addColorStop(0,"#00000000");
+ vignette.addColorStop(1,"#000000cc");
+
+ ctx.fillStyle=vignette;
+ ctx.fillRect(0,0,W,H);
+
+ // Rain effect
+
+ if(mood==="rain"||mood==="night"){
+
+  ctx.strokeStyle="#b9d4ed55";
+  ctx.lineWidth=2;
+
+  for(let i=0;i<150;i++){
+
+   const x=(i*137+time*250)%W;
+   const y=(i*83+time*700)%H;
+
+   ctx.beginPath();
+   ctx.moveTo(x,y);
+   ctx.lineTo(x-18,y+65);
+   ctx.stroke();
+
+  }
+
+ }
+
+ // Cinematic bars
+
+ ctx.fillStyle="#000";
+ ctx.fillRect(0,0,W,76);
+ ctx.fillRect(0,H-76,W,76);
+
+ // Top branding
+
+ ctx.textAlign="center";
+ ctx.fillStyle="#e8c58a";
+ ctx.font="600 25px Arial";
+ ctx.fillText("SABARISH • ORIGINAL SONG",W/2,132);
+
+ // Lyrics
+
+ const lyric=getLyric(time);
+
+ if(lyric){
+
+  const fontSize=Number(
+   document.getElementById("fontSize").value
+  );
+
+  ctx.font=`bold ${fontSize}px Arial`;
+  ctx.textAlign="center";
+  ctx.fillStyle="#fff";
+
+  ctx.shadowColor="#000";
+  ctx.shadowBlur=25;
+
+  const words=lyric.text.split(" ");
+  const lines=[];
+  let current="";
+
+  for(const word of words){
+
+   const test=current?current+" "+word:word;
+
+   if(ctx.measureText(test).width>1500&&current){
+    lines.push(current);
+    current=word;
+   }else current=test;
+
+  }
+
+  if(current)lines.push(current);
+
+  const startY=H*.76-(lines.length-1)*fontSize*.62;
+
+  lines.forEach((line,index)=>{
+   ctx.fillText(
+    line,
+    W/2,
+    startY+index*fontSize*1.25
+   );
+  });
+
+  ctx.shadowBlur=0;
+
+ }
+
+ // Bottom branding
+
+ ctx.textAlign="left";
+ ctx.fillStyle="#e8c58a";
+ ctx.font="20px Arial";
+ ctx.fillText("CHILD'S SCREAMING",90,H-118);
+
+ ctx.textAlign="right";
+ ctx.fillStyle="#ffffffaa";
+ ctx.fillText("A CINEMATIC LYRIC FILM",W-90,H-118);
+
+}
+
+function update(){
+
+ const time=audio.currentTime||0;
+ const duration=audio.duration||0;
+
+ draw(time);
+
+ document.getElementById("clock").textContent=
+ formatTime(time)+" / "+formatTime(duration);
+
+ document.getElementById("bar").style.width=
+ (duration?100*time/duration:0)+"%";
+
+ if(!audio.paused&&!audio.ended){
+  animation=requestAnimationFrame(update);
+ }
+
+}
+
+document.getElementById("audioFile").onchange=e=>{
+
+ const file=e.target.files[0];
+
+ if(!file)return;
+
+ audio.src=URL.createObjectURL(file);
+
+ audio.onloadedmetadata=()=>{
+
+  document.getElementById("status").textContent=
+  "Song loaded • "+formatTime(audio.duration);
+
+  draw(0);
+
+ };
+
+};
+
+document.getElementById("imageFiles").onchange=async e=>{
+
+ scenes=[];
+
+ for(const file of [...e.target.files]){
+
+  const img=new Image();
+  img.src=URL.createObjectURL(file);
+
+  await img.decode().catch(()=>{});
+
+  if(img.naturalWidth)scenes.push(img);
+
+ }
+
+ draw(audio.currentTime||0);
+
+ document.getElementById("status").textContent=
+ scenes.length+" cinematic images loaded.";
+
+};
+
+function applyLyrics(){
+
+ parseLyrics();
+ draw(audio.currentTime||0);
+
+ document.getElementById("status").textContent=
+ lyrics.length+" lyric cues applied.";
+
+}
+
+async function playPreview(){
+
+ if(!audio.src){
+  alert("Upload your song first!");
+  return;
+ }
+
+ parseLyrics();
+
+ try{
+
+  await audio.play();
+
+  cancelAnimationFrame(animation);
+  update();
+
+ }catch(e){
+
+  document.getElementById("status").textContent=
+  "Unable to play audio. Try again.";
+
+ }
+
+}
+
+function stopPreview(){
+
+ audio.pause();
+ audio.currentTime=0;
+
+ cancelAnimationFrame(animation);
+
+ draw(0);
+
+}
+
+async function prepareAudio(){
+
+ if(!audioContext){
+
+  audioContext=new(
+   window.AudioContext||window.webkitAudioContext
+  )();
+
+  audioSource=audioContext.createMediaElementSource(audio);
+
+  audioDestination=audioContext.createMediaStreamDestination();
+
+  audioSource.connect(audioDestination);
+  audioSource.connect(audioContext.destination);
+
+ }
+
+ if(audioContext.state==="suspended"){
+  await audioContext.resume();
+ }
+
+ return audioDestination.stream;
+
+}
+
+async function exportVideo(){
+
+ if(!audio.src){
+  alert("Upload your song first!");
+  return;
+ }
+
+ if(!window.MediaRecorder||!canvas.captureStream){
+  alert("Please use a modern Chrome or Edge browser.");
+  return;
+ }
+
+ if(recording)return;
+
+ try{
+
+  parseLyrics();
+
+  if(!lyrics.length){
+   alert("Add lyric timestamps first.");
+   return;
+  }
+
+  audio.pause();
+  audio.currentTime=0;
+
+  const audioStream=await prepareAudio();
+
+  const videoStream=canvas.captureStream(30);
+
+  const stream=new MediaStream([
+   ...videoStream.getVideoTracks(),
+   ...audioStream.getAudioTracks()
+  ]);
+
+  const formats=[
+   "video/webm;codecs=vp9,opus",
+   "video/webm;codecs=vp8,opus",
+   "video/webm"
+  ];
+
+  const mime=formats.find(
+   format=>MediaRecorder.isTypeSupported(format)
+  )||"";
+
+  recorder=new MediaRecorder(
+   stream,
+   mime?{
+    mimeType:mime,
+    videoBitsPerSecond:8000000
+   }:{}
+  );
+
+  const chunks=[];
+
+  recorder.ondataavailable=e=>{
+   if(e.data.size)chunks.push(e.data);
+  };
+
+  recorder.onstop=()=>{
+
+   const blob=new Blob(chunks,{
+    type:recorder.mimeType||"video/webm"
+   });
+
+   const url=URL.createObjectURL(blob);
+
+   const link=document.createElement("a");
+
+   link.href=url;
+   link.download="CHILDS-SCREAMING-SABARISH.webm";
+
+   link.click();
+
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+
+   stream.getTracks().forEach(track=>track.stop());
+
+   recording=false;
+
+   document.getElementById("exportBtn").disabled=false;
+
+   document.getElementById("status").textContent=
+   "VIDEO EXPORTED! Your WebM download should begin.";
+
+  };
+
+  recorder.start(1000);
+
+  recording=true;
+
+  document.getElementById("exportBtn").disabled=true;
+
+  document.getElementById("status").textContent=
+  "Recording... Keep this tab open until export finishes.";
+
+  await audio.play();
+
+  cancelAnimationFrame(animation);
+
+  function render(){
+
+   draw(audio.currentTime);
+
+   document.getElementById("clock").textContent=
+   formatTime(audio.currentTime)+" / "+
+   formatTime(audio.duration);
+
+   document.getElementById("bar").style.width=
+   (audio.duration?
+    100*audio.currentTime/audio.duration:0)+"%";
+
+   if(!audio.ended&&recording){
+
+    animation=requestAnimationFrame(render);
+
+   }else if(recording){
+
+    audio.pause();
+    recorder.stop();
+
+   }
+
+  }
+
+  render();
+
+ }catch(error){
+
+  recording=false;
+
+  document.getElementById("exportBtn").disabled=false;
+
+  document.getElementById("status").textContent=
+  "Export error: "+error.message;
+
+ }
+
+}
+
+audio.addEventListener("timeupdate",()=>{
+
+ if(audio.paused){
+
+  draw(audio.currentTime);
+
+  document.getElementById("clock").textContent=
+  formatTime(audio.currentTime)+" / "+
+  formatTime(audio.duration);
+
+ }
+
+});
+
+audio.addEventListener("ended",()=>{
+
+ cancelAnimationFrame(animation);
+ draw(audio.duration);
+
+});
+
+parseLyrics();
+draw(0);
+
+</script>
+
+</body>
+</html>
